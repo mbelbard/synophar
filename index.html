@@ -1,5 +1,32 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synophar — Gestion des commandes</title><meta name="description" content="Gestion commerciale Synophar : commandes, clients, tarifs, stock et livraisons."><link rel="stylesheet" href="styles.css"><style>body:has(#navigation :is([data-page="stock"], [data-page="products"])[aria-current="page"]) #new-order { display: none; }
+
+/* ── Mode DCM : masquer date, breadcrumb slash et label "Espace commercial" ── */
+body:has(#navigation [data-page="analytics"][aria-current="page"]) .context,
+body:has(#navigation [data-page="dcm-clients"][aria-current="page"]) .context { display: none; }
+
+/* breadcrumb : en mode DCM, masquer le préfixe statique "Espace commercial /" et afficher "Espace direction" */
+body:has(#navigation [data-page="analytics"][aria-current="page"]) .breadcrumb > :not(strong),
+body:has(#navigation [data-page="dcm-clients"][aria-current="page"]) .breadcrumb > :not(strong) { display: none; }
+body:has(#navigation [data-page="analytics"][aria-current="page"]) .breadcrumb::before,
+body:has(#navigation [data-page="dcm-clients"][aria-current="page"]) .breadcrumb::before {
+  content: 'Espace direction';
+  font-size: 13px;
+  color: var(--muted, #69798e);
+  margin-right: 6px;
+}
+
+/* workspace-label sidebar : "Direction commerciale" en mode DCM */
+body:has(#navigation [data-page="analytics"][aria-current="page"]) .workspace-label::after,
+body:has(#navigation [data-page="dcm-clients"][aria-current="page"]) .workspace-label::after {
+  content: 'Direction commerciale';
+}
+body:has(#navigation [data-page="analytics"][aria-current="page"]) .workspace-label > *:first-child,
+body:has(#navigation [data-page="dcm-clients"][aria-current="page"]) .workspace-label > *:first-child,
+body:has(#navigation [data-page="analytics"][aria-current="page"]) .workspace-label,
+body:has(#navigation [data-page="dcm-clients"][aria-current="page"]) .workspace-label { font-size: 0; }
+body:has(#navigation [data-page="analytics"][aria-current="page"]) .workspace-label::after,
+body:has(#navigation [data-page="dcm-clients"][aria-current="page"]) .workspace-label::after { font-size: 11px; }
 #page-subtitle,
 .analysis-toolbar h2 + p,
 .delivery-empty > p,
@@ -25,12 +52,18 @@
 #export-orders { padding: 8px 12px; }
 #export-orders:disabled { opacity: .5; cursor: default; }
 
-.dcm-order-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dcm-order-metrics { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+.dcm-order-metrics .analysis-metric { width: 190px; min-width: 160px; flex: 0 0 auto; align-items: center; text-align: center; padding: 18px 14px; }
+.dcm-order-metrics .analysis-metric > span { font-size: 12px; }
+.dcm-order-metrics .analysis-metric > strong { font-size: 32px; }
 .dcm-sales-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dcm-sales-metrics .analysis-metric { align-items: center; text-align: center; }
 .dcm-delegate-head { flex-wrap: wrap; }
 .dcm-columns { row-gap: 18px; }
 @media (max-width: 520px) {
-  .dcm-order-metrics .analysis-metric { padding: 10px; }
+  .dcm-order-metrics { gap: 10px; justify-content: flex-start; }
+  .dcm-order-metrics .analysis-metric { width: 140px; min-width: 120px; padding: 12px 10px; }
+  .dcm-order-metrics .analysis-metric > strong { font-size: 26px; }
   .dcm-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dcm-columns .analysis-column-track { height: 86px; }
 }

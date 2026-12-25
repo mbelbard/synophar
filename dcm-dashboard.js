@@ -31,17 +31,17 @@
   }
 
   const dmpRoster = [
-    { name: 'OUELD LAFHAL Khalil',      share: 0.11, monthlyDefault: 3000 },
-    { name: 'BOUCHENNAFA Ahmed',         share: 0.09, monthlyDefault: 2500 },
-    { name: 'BENAMMI Ismail',            share: 0.08, monthlyDefault: 2200 },
-    { name: 'BAKHLIFA Samir',            share: 0.07, monthlyDefault: 2000 },
-    { name: 'ARHZAF Safouane Mohammed',  share: 0.10, monthlyDefault: 2800 },
-    { name: 'FATH Nassima',              share: 0.12, monthlyDefault: 3500 },
-    { name: 'othmane zerrou',            share: 0.09, monthlyDefault: 2500 },
-    { name: 'LABKER Othman Hassan',      share: 0.12, monthlyDefault: 4000 },
-    { name: 'GHABRAOUI Oumaima',         share: 0.06, monthlyDefault: 1800 },
-    { name: 'LAMINE Ismail',             share: 0.09, monthlyDefault: 3000 },
-    { name: 'SBEROU TARIK',              share: 0.07, monthlyDefault: 2500 },
+    { name: 'LAFHAL Khalil',      share: 0.11, monthlyDefault: 3000 },
+    { name: 'BOUCHENNAFA Ahmed',  share: 0.09, monthlyDefault: 2500 },
+    { name: 'BENAMMI Ismail',     share: 0.08, monthlyDefault: 2200 },
+    { name: 'BAKHLIFA Samir',     share: 0.07, monthlyDefault: 2000 },
+    { name: 'ARHZAF Safouane',    share: 0.10, monthlyDefault: 2800 },
+    { name: 'FATH Nassima',       share: 0.12, monthlyDefault: 3500 },
+    { name: 'ZERROU Othmane',     share: 0.09, monthlyDefault: 2500 },
+    { name: 'LABKER Othman',      share: 0.12, monthlyDefault: 4000 },
+    { name: 'GHABRAOUI Oumaima',  share: 0.06, monthlyDefault: 1800 },
+    { name: 'LAMINE Ismail',      share: 0.09, monthlyDefault: 3000 },
+    { name: 'SBEROU Tarik',       share: 0.07, monthlyDefault: 2500 },
   ];
 
   const dmpAliases = new Map([
@@ -221,9 +221,18 @@
     return d.toISOString().slice(0, 7);
   }
 
+  // Format court pour les dates du calendrier : JJ/MM/AAAA
+  function formatDateRangeShort(start, end) {
+    const fmt = d => {
+      const [y, m, day] = d.split('-');
+      return `${Number(day)}/${Number(m)}/${y}`;
+    };
+    if (start === end) return fmt(start);
+    return `${fmt(start)} – ${fmt(end)}`;
+  }
+
   function formatDateRange(start, end) {
-    if (start === end) return `Le ${longDateFormat.format(isoDate(start))}`;
-    return `Du ${longDateFormat.format(isoDate(start))} au ${longDateFormat.format(isoDate(end))}`;
+    return formatDateRangeShort(start, end);
   }
 
   function activeDmpRange(selectedMonth) {
@@ -323,8 +332,10 @@
     if (isExampleMode) {
       dmpRoster.forEach(entry => {
         const key = entry.name.toLocaleLowerCase('fr-MA');
+        const clientMatch = clients.find(c => normalizeDmpName(c.dmp) === entry.name);
         groups.set(key, {
           name: entry.name,
+          city: clientMatch?.city || '—',
           orders: [],
           target: proratedObjectiveForRange(startDate, endDate,
             monthKey => Math.round((exampleTargets[monthKey] || 0) * entry.share)),
@@ -334,7 +345,8 @@
       for (const name of knownSiteDmps()) {
         const key = name.toLocaleLowerCase('fr-MA');
         const monthly = Number.isFinite(dmpMonthlyOverrides[key]) ? dmpMonthlyOverrides[key] : 2000;
-        groups.set(key, { name, orders: [], target: proratedObjectiveForRange(startDate, endDate, () => monthly) });
+        const clientMatch = clients.find(c => normalizeDmpName(c.dmp) === name);
+        groups.set(key, { name, city: clientMatch?.city || '—', orders: [], target: proratedObjectiveForRange(startDate, endDate, () => monthly) });
       }
     }
 
@@ -451,7 +463,7 @@
 
     return `<div class="dcm-ca-block">
       <div class="dcm-ca-block-head">
-        <h3>CA Réalisé vs CA Objectif</h3>
+        <h3>CA mensuelle</h3>
         <div class="dcm-chart-legend" aria-label="Légende du diagramme en barres">
           <span class="dcm-legend-item"><i class="dcm-swatch dcm-swatch-realized" aria-hidden="true"></i>CA Réalisé</span>
           <span class="dcm-legend-item"><i class="dcm-swatch dcm-swatch-target"   aria-hidden="true"></i>CA Objectif</span>
@@ -522,7 +534,7 @@
 
     return `<div class="dcm-ca-block">
       <div class="dcm-ca-block-head">
-        <h3>Évolution mensuelle du CA</h3>
+        <h3>Évol mensuelle</h3>
         <div class="dcm-chart-legend" aria-label="Légende du diagramme en courbe">
           <span class="dcm-legend-item"><i class="dcm-swatch-line" aria-hidden="true"></i>CA Réalisé</span>
           <span class="dcm-legend-item"><i class="dcm-swatch-line dcm-swatch-line--target" aria-hidden="true"></i>CA Objectif</span>
@@ -611,6 +623,10 @@
     return `<article class="card analysis-metric">${iconSvg ? `<span class="dcm-metric-icon">${iconSvg}</span>` : ''}<span>${label}</span><strong>${value}</strong>${detail ? `<small>${detail}</small>` : ''}</article>`;
   }
 
+  function metricCompact(label, value, iconSvg = '') {
+    return `<article class="card analysis-metric dcm-metric-compact">${iconSvg ? `<span class="dcm-metric-icon">${iconSvg}</span>` : ''}<span>${label}</span><strong>${value}</strong></article>`;
+  }
+
   const metricIcons = {
     processed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
     ongoing:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
@@ -632,14 +648,18 @@
     const year        = selectedMonth.slice(0, 4);
     const calendarIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>';
 
-    return `<div class="analysis-toolbar">
-      <div><h2>Tableau de bord DCM</h2>${showExamples ? '<span class="badge amber" role="status">Exemples fictifs</span>' : ''}</div>
-      <input type="month" id="dcm-month" aria-label="Mois analysé" min="${showExamples ? '2026-01' : '1900-01'}" max="${today.slice(0, 7)}" value="${selectedMonth}">
-      <button type="button" class="secondary" id="dcm-examples">${showExamples ? 'Revenir aux données du site' : 'Voir les exemples'}</button>
+    return `<div class="analysis-toolbar dcm-analysis-toolbar">
+      <div class="dcm-toolbar-left">
+        <input type="month" id="dcm-month" aria-label="Mois analysé" min="${showExamples ? '2026-01' : '1900-01'}" max="${today.slice(0, 7)}" value="${selectedMonth}">
+        ${showExamples ? '<span class="badge amber" role="status">Exemples fictifs</span>' : ''}
+      </div>
+      <div class="dcm-toolbar-right">
+        <button type="button" class="secondary" id="dcm-examples">${showExamples ? 'Revenir aux données du site' : 'Voir les exemples'}</button>
+      </div>
       </div>
       <section class="analysis-metrics dcm-order-metrics" aria-label="Statuts des commandes">
         ${[['Commandes traitées', 'processed', metricIcons.processed], ['Commandes en cours', 'ongoing', metricIcons.ongoing], ['Commandes bloquées', '2', metricIcons.blocked]]
-          .map(([label, status, ico]) => metric(label, data.received.filter(order => matchesOrderStatus(order, status)).length, '', ico)).join('')}
+          .map(([label, status, ico]) => metricCompact(label, data.received.filter(order => matchesOrderStatus(order, status)).length, ico)).join('')}
       </section>
       <section class="analysis-metrics dcm-sales-metrics" aria-label="Indicateurs de chiffre d'affaires">
         ${metric('Chiffre d\u2019affaires mensuel HT',         money(data.monthlyRevenue), monthLabel,                      metricIcons.monthly)}
@@ -647,7 +667,6 @@
       </section>
       <section class="card analysis-evolution dcm-ca-section">
         <div class="card-head dcm-ca-head">
-          <div><h2>Chiffre d\u2019affaires par mois</h2></div>
           <div class="dcm-ca-actions">
             <span class="micro">${year} · DH HT</span>
             ${!showExamples ? '<button type="button" class="secondary" id="dcm-objectives">Définir les objectifs</button>' : ''}
@@ -677,12 +696,39 @@
           <span class="micro">${data.rangeBilled.length} commande${data.rangeBilled.length > 1 ? 's' : ''} facturée${data.rangeBilled.length > 1 ? 's' : ''} ou livrée${data.rangeBilled.length > 1 ? 's' : ''}</span>
         </div>
         <div class="table-wrap"><table>
-          <thead><tr><th>DMP</th><th class="col-num">CA Réalisé HT</th><th class="col-num">CA Objectif HT</th><th class="col-num">R/O</th></tr></thead>
-          <tbody>${data.dmpRows.length ? data.dmpRows.map(row => {
-            const ro = row.target > 0 ? Math.round((row.realized / row.target) * 100) : null;
-            const roClass = ro === null ? '' : ro >= 100 ? 'dcm-ro dcm-ro--ok' : ro >= 80 ? 'dcm-ro dcm-ro--warn' : 'dcm-ro dcm-ro--low';
-            return `<tr><td><strong>${escapeHTML(row.name)}</strong></td><td class="col-num"><strong>${money(row.realized)}</strong></td><td class="col-num">${money(row.target)}</td><td class="col-num"><span class="${roClass}">${ro !== null ? ro + ' %' : '—'}</span></td></tr>`;
-          }).join('') : '<tr><td colspan="4" class="empty">Aucune donnée sur la période sélectionnée.</td></tr>'}</tbody>
+          <thead>
+            <tr>
+              <th>DMP</th>
+              <th>Ville</th>
+              <th class="col-num">Réalisée</th>
+              <th class="col-num">Objectifs</th>
+              <th class="col-num">R/O</th>
+              <th class="col-num">CA cumulée</th>
+              <th class="col-num">CTR</th>
+            </tr>
+          </thead>
+          <tbody>${(() => {
+            if (!data.dmpRows.length) return '<tr><td colspan="7" class="empty">Aucune donnée sur la période sélectionnée.</td></tr>';
+            const totalRealized = data.dmpRows.reduce((s, r) => s + r.realized, 0);
+            // Estimer la CA cumulée annuelle : réalisé × (12 / nb mois de la période)
+            const rangeMs     = isoDate(dmpRange.end) - isoDate(dmpRange.start);
+            const rangeMonths = Math.max(1, rangeMs / (86400000 * 30.44));
+            return data.dmpRows.map(row => {
+              const ro       = row.target > 0 ? Math.round((row.realized / row.target) * 100) : null;
+              const roClass  = ro === null ? '' : ro >= 100 ? 'dcm-ro dcm-ro--ok' : ro >= 80 ? 'dcm-ro dcm-ro--warn' : 'dcm-ro dcm-ro--low';
+              const ctr      = totalRealized > 0 ? (row.realized / totalRealized * 100).toFixed(1) + '\u202f%' : '—';
+              const caCum    = Math.round(row.realized * (12 / rangeMonths));
+              return `<tr>
+                <td><strong>${escapeHTML(row.name)}</strong></td>
+                <td>${escapeHTML(row.city)}</td>
+                <td class="col-num"><strong>${money(row.realized)}</strong></td>
+                <td class="col-num">${money(row.target)}</td>
+                <td class="col-num"><span class="${roClass}">${ro !== null ? ro + '\u202f%' : '—'}</span></td>
+                <td class="col-num">${money(caCum)}</td>
+                <td class="col-num">${ctr}</td>
+              </tr>`;
+            }).join('');
+          })()}</tbody>
         </table></div>
       </section>`;
   };
